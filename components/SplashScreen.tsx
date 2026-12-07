@@ -6,10 +6,12 @@ interface SplashScreenProps {
 }
 
 const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
+  const onFinishRef = React.useRef(onFinish);
+  onFinishRef.current = onFinish;
   useEffect(() => {
-    const timer = setTimeout(onFinish, 3000);
+    const timer = setTimeout(() => onFinishRef.current(), 3000);
     return () => clearTimeout(timer);
-  }, [onFinish]);
+  }, []);
 
   return (
     <motion.div 
