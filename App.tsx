@@ -27,7 +27,7 @@ import Tutorial from './components/Tutorial';
 import Ranking from './components/Ranking';
 import OnlineRoomComponent from './components/OnlineRoom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RefreshCw, Users, Cpu, ArrowRight, Volume2, VolumeX, HelpCircle, Trophy } from 'lucide-react';
+import { Users, Cpu, ArrowRight, Volume2, VolumeX, HelpCircle, Trophy } from 'lucide-react';
 
 // 개발 모드에서만 로깅 활성화
 const isDev = import.meta.env.DEV;
@@ -110,12 +110,10 @@ const App: React.FC = () => {
     winner: null,
     score: { 1: 0, 2: 0, empty: 0 },
     validMovesForCurrentPlayer: [],
-    isGameOver: false,
-    history: []
+    isGameOver: false
   });
   
   const [selectedPos, setSelectedPos] = useState<Position | null>(null);
-  const [lastMove, setLastMove] = useState<Move | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
   const [player1Nickname, setPlayer1Nickname] = useState<string | null>(null);
   const [player2Nickname, setPlayer2Nickname] = useState<string | null>(null);
@@ -239,12 +237,10 @@ const App: React.FC = () => {
       winner: null,
       score: countScore(newBoard),
       validMovesForCurrentPlayer: getValidMoves(newBoard, 1),
-      isGameOver: false,
-      history: []
+      isGameOver: false
     });
     setConfig({ mode, difficulty });
     setShowDifficultySelect(false);
-    setLastMove(null);
     setSelectedPos(null);
     setNotification("Game Start! Blue's Turn!");
     soundService.playPop();
@@ -272,7 +268,6 @@ const App: React.FC = () => {
     setConfig(null);
     setShowDifficultySelect(false);
     setSelectedPos(null);
-    setLastMove(null);
   };
 
 
@@ -397,7 +392,6 @@ const App: React.FC = () => {
       };
 
       onlineStateRef.current = next;
-      setLastMove(move);
       setSelectedPos(null);
       if (move.type === 'jump') {
         soundService.playJump();
@@ -414,7 +408,6 @@ const App: React.FC = () => {
 
     // --- AI / 로컬 2인 ---
     const newBoard = executeMove(gameState.board, move, gameState.currentPlayer);
-    setLastMove(move);
     setSelectedPos(null);
 
     if (move.type === 'jump') {
@@ -473,8 +466,7 @@ const App: React.FC = () => {
       winner: s.draw ? 'draw' : s.winner,
       score: countScore(s.board),
       validMovesForCurrentPlayer: getValidMoves(s.board, s.current),
-      isGameOver: s.over,
-      history: []
+      isGameOver: s.over
     });
     if (s.turnStartedAt) {
       setTurnRemaining(Math.max(0, Math.ceil((s.turnStartedAt + TURN_MS - Date.now()) / 1000)));
@@ -602,7 +594,6 @@ const App: React.FC = () => {
     setOnlineLobbyOpen(false);
     setConfig({ mode: 'ONLINE', difficulty: 5 });
     setSelectedPos(null);
-    setLastMove(null);
     applyOnlineGameState(onlineRoom.state);
     if (onlineRoom.state.over) void completeOnlineGame(onlineRoom.state);
   }, [onlineRoom, mySeat, config?.mode, applyOnlineGameState, completeOnlineGame]);
@@ -833,7 +824,7 @@ const App: React.FC = () => {
 
 
   // --- User Interaction ---
-  const onCellClick = (pos: Position) => {
+  const onCellClick = useCallback((pos: Position) => {
     if (gameState.isGameOver) return;
     if (config?.mode === 'AI' && gameState.currentPlayer === 2) return; // AI Turn
 
@@ -873,7 +864,7 @@ const App: React.FC = () => {
         setSelectedPos(null);
       }
     }
-  };
+  }, [gameState, config, mySeat, selectedPos, handleMove]);
 
 
 
@@ -902,9 +893,9 @@ const App: React.FC = () => {
         <AnimatePresence>
           {notification && (
             <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
+              initial={{ opacity: 0, y: 20, x: '-50%' }}
+              animate={{ opacity: 1, y: 0, x: '-50%' }}
+              exit={{ opacity: 0, y: -20, x: '-50%' }}
               className="fixed bottom-12 left-1/2 -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-full shadow-2xl z-50 font-bold text-center w-max max-w-[90%]"
             >
               {notification}
@@ -946,6 +937,11 @@ const App: React.FC = () => {
 
           {/* Clean Header Section */}
           <div className="pt-16 pb-8 px-4 text-center">
+            {/* 로고 옆 미니 세균 마스코트 (시작화면과 통일감) */}
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <GermIcon player={1} />
+              <GermIcon player={2} />
+            </div>
             <h1 className="text-4xl font-black text-slate-800 tracking-wider leading-none mb-2">
               SUPER<br/>
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-rose-500 text-5xl inline-block mt-1">GERM</span><br/>
@@ -1137,9 +1133,9 @@ const App: React.FC = () => {
         <AnimatePresence>
           {notification && (
             <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
+              initial={{ opacity: 0, y: 20, x: '-50%' }}
+              animate={{ opacity: 1, y: 0, x: '-50%' }}
+              exit={{ opacity: 0, y: -20, x: '-50%' }}
               className="fixed bottom-12 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl z-[110] font-bold text-center w-max max-w-[90%]"
             >
               {notification}
@@ -1338,7 +1334,6 @@ const App: React.FC = () => {
             selectedPos={selectedPos}
             validMoves={gameState.validMovesForCurrentPlayer}
             onCellClick={onCellClick}
-            lastMove={lastMove}
           />
         )}
       </div>
@@ -1347,9 +1342,9 @@ const App: React.FC = () => {
       <AnimatePresence>
         {notification && (
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
+            initial={{ opacity: 0, y: 20, x: '-50%' }}
+            animate={{ opacity: 1, y: 0, x: '-50%' }}
+            exit={{ opacity: 0, y: -20, x: '-50%' }}
             className="fixed bottom-24 sm:bottom-12 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl z-50 font-bold text-center w-max max-w-[90%]"
           >
             {notification}
@@ -1366,32 +1361,6 @@ const App: React.FC = () => {
           <ArrowRight className="w-5 h-5 rotate-180" />
           Exit
         </button>
-
-        {import.meta.env.DEV && config.mode !== 'ONLINE' && (
-          <button
-            onClick={() => {
-              soundService.playClick();
-              const nextPlayer: Player = gameState.currentPlayer === 1 ? 2 : 1;
-              const nextValidMoves = getValidMoves(gameState.board, nextPlayer);
-              if (nextValidMoves.length === 0) {
-                setNotification(`Player ${gameState.currentPlayer === 1 ? 'Blue' : 'Red'} has no moves! Skipped.`);
-                setTimeout(() => setNotification(null), 2500);
-                return;
-              }
-              setGameState(prev => ({
-                ...prev,
-                currentPlayer: nextPlayer,
-                validMovesForCurrentPlayer: nextValidMoves,
-                score: countScore(gameState.board)
-              }));
-            }}
-            className="flex items-center gap-2 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 font-bold px-4 py-2 rounded-xl transition-colors"
-            title="개발용: 턴 넘기기"
-          >
-            <RefreshCw className="w-5 h-5" />
-            Skip Turn (DEV)
-          </button>
-        )}
       </div>
 
       {/* Tutorial Modal - 게임 중 표시 */}
@@ -1426,6 +1395,18 @@ const App: React.FC = () => {
               
 
               <div className="relative z-10">
+                {/* 우승 세균: 금색 왕관 + 방긋 웃으며 통통 튀기 (무승부 제외) */}
+                {gameState.winner === 1 || gameState.winner === 2 ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: -12, scale: 0.8 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ delay: 0.3, type: 'spring', stiffness: 220, damping: 18 }}
+                    className="mx-auto mb-1 w-20 h-20"
+                  >
+                    <Character player={gameState.winner as Player} crown happy bounce />
+                  </motion.div>
+                ) : null}
+
                 {/* Winner Title with animation */}
                 <motion.h2 
                   className="text-4xl font-black mb-4"
@@ -1573,6 +1554,37 @@ const App: React.FC = () => {
       </AnimatePresence>
 
     </div>
+  );
+};
+
+// 메인 메뉴 로고 옆 미니 세균 아이콘 (파랑 · 빨강)
+const GermIcon: React.FC<{ player: Player }> = ({ player }) => {
+  const isP1 = player === 1;
+  const gid = `germ-mini-${player}`;
+  return (
+    <svg viewBox="0 0 32 32" className="w-8 h-8 drop-shadow-sm" aria-hidden="true">
+      <defs>
+        <radialGradient id={gid} cx="32%" cy="30%" r="75%">
+          <stop offset="0%" stopColor={isP1 ? '#67e8f9' : '#fda4af'} />
+          <stop offset="55%" stopColor={isP1 ? '#06b6d4' : '#f43f5e'} />
+          <stop offset="100%" stopColor={isP1 ? '#0e7490' : '#be123c'} />
+        </radialGradient>
+      </defs>
+      <circle cx="16" cy="17" r="13" fill={`url(#${gid})`} stroke="#fff" strokeOpacity="0.25" strokeWidth="1" />
+      <ellipse cx="11" cy="10.5" rx="4.2" ry="2.6" fill="#fff" opacity="0.4" transform="rotate(-35 11 10.5)" />
+      <ellipse cx="12" cy="16.5" rx="2.6" ry="3.2" fill="#fff" />
+      <ellipse cx="20" cy="16.5" rx="2.6" ry="3.2" fill="#fff" />
+      <circle cx="12.2" cy="17" r="1.5" fill="#0f172a" />
+      <circle cx="20.2" cy="17" r="1.5" fill="#0f172a" />
+      <path
+        d="M12.6 22.2 Q16 25.4 19.4 22.2"
+        fill="none"
+        stroke="#0f172a"
+        strokeOpacity="0.72"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 };
 

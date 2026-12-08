@@ -23,7 +23,6 @@ export interface GameState {
   };
   validMovesForCurrentPlayer: Move[];
   isGameOver: boolean;
-  history: CellState[][][]; // For undo functionality (optional simplification)
 }
 
 export interface GameConfig {

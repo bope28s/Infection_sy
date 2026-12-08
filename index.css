@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * 캐릭터 애니메이션은 전역에 한 번만 정의한다.
+ * (예전에는 Character 컴포넌트가 칸마다 <style> 태그를 심어 49개가 중복 삽입됐다)
+ */
+@keyframes germ-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes germ-shadow-pulse {
+  0%,
+  100% {
+    transform: translateY(150%) scaleX(0.8);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(150%) scaleX(1);
+    opacity: 0.8;
+  }
+}
+
+@layer utilities {
+  /* 하단 안전영역 (앱 프로필/노치 대응) */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .anim-germ-float {
+    animation: germ-float 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .anim-germ-shadow {
+    animation: germ-shadow-pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
