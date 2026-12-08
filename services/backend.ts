@@ -75,18 +75,6 @@ export async function getOrCreatePlayer(nickname: string): Promise<PlayerRecord>
   return created as PlayerRecord;
 }
 
-// 접속 표시를 내린다 (실패해도 게임 진행에는 영향 없음)
-export async function logoutPlayer(playerId: string): Promise<void> {
-  const { error } = await supabase
-    .from('players')
-    .update({ is_online: false })
-    .eq('id', playerId);
-
-  if (error) {
-    console.error('로그아웃 처리 실패:', error);
-  }
-}
-
 // AI 게임 결과 저장
 export async function saveAIMatch(
   playerId: string,
