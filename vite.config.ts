@@ -17,12 +17,13 @@ export default defineConfig({
       injectRegister: null,
       strategies: 'generateSW',
       manifest: {
-        name: 'Infection SY',
-        short_name: 'InfectionSY',
+        // public/manifest.json과 같은 값으로 맞춘다(예전 'Infection SY' 이름이 남아 있었다).
+        name: 'Super Germ Battle',
+        short_name: 'GermBattle',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: '#f0fdf4',
+        theme_color: '#06b6d4',
         icons: [
           {
             src: '/pwa-192.png',
