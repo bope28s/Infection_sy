@@ -126,7 +126,7 @@ const OnlineRoomComponent: React.FC<OnlineRoomProps> = ({
                 {mode === 'create' ? (
                   <>
                     <p className="text-slate-600 text-center">
-                      방을 만들면 6자리 코드가 생겨요.
+                      방을 만들면 숫자 4자리 코드가 생겨요.
                       <br />
                       친구에게 코드를 알려 주세요.
                     </p>
@@ -146,18 +146,21 @@ const OnlineRoomComponent: React.FC<OnlineRoomProps> = ({
                   </>
                 ) : (
                   <>
-                    <p className="text-slate-600 text-center">친구에게 받은 6자리 코드를 입력하세요.</p>
+                    <p className="text-slate-600 text-center">친구에게 받은 숫자 4자리 코드를 입력하세요.</p>
                     <input
                       type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="off"
                       value={codeInput}
-                      onChange={(e) => setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
-                      placeholder="예: K7QM2P"
-                      maxLength={6}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-center text-2xl font-black tracking-widest uppercase"
+                      onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="예: 4827"
+                      maxLength={4}
+                      className="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-500 focus:outline-none text-center text-3xl font-black tracking-[0.4em] tabular-nums"
                     />
                     <button
                       onClick={() => onJoin(codeInput)}
-                      disabled={busy || codeInput.length !== 6}
+                      disabled={busy || codeInput.length !== 4}
                       className="w-full bg-indigo-500 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-indigo-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
                     >
                       {busy ? (

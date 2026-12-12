@@ -22,7 +22,6 @@ import {
 } from './services/online';
 import Board from './components/Board';
 import Character from './components/Character';
-import SplashScreen from './components/SplashScreen';
 import Tutorial from './components/Tutorial';
 import Ranking from './components/Ranking';
 import OnlineRoomComponent from './components/OnlineRoom';
@@ -89,7 +88,6 @@ const stepAfterMove = (board: CellState[][], mover: Player): StepResult => {
 const App: React.FC = () => {
   // --- State ---
   const restoredPlayer = React.useMemo(() => readStoredPlayer(), []);
-  const [loading, setLoading] = useState(true); // Splash screen state
   const [currentPlayer, setCurrentPlayer] = useState<PlayerRecord | null>(restoredPlayer); // 현재 플레이어
   const [showNicknameInput, setShowNicknameInput] = useState(!restoredPlayer); // 닉네임 입력 모달
   const [config, setConfig] = useState<GameConfig | null>(null); // Null means Main Menu
@@ -869,11 +867,6 @@ const App: React.FC = () => {
 
 
   // --- Renders ---
-  
-  // Splash Screen
-  if (loading) {
-    return <SplashScreen onFinish={() => setLoading(false)} />;
-  }
 
   // Nickname Input Modal
   if (showNicknameInput) {

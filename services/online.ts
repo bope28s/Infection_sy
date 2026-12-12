@@ -43,8 +43,8 @@ export interface InfectionRoom {
 export const TURN_MS = 20000;
 
 const ROOM_SESSION_KEY = 'infection-sy-online-room';
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const STALE_WAITING_MS = 2 * 60 * 60 * 1000;
+const CODE_CHARS = '0123456789';
+export const ROOM_CODE_LENGTH = 4;
 
 /* ---------------------------------------------------------------- 세션 저장 */
 
@@ -80,10 +80,15 @@ export function clearRoomSession(): void {
 
 export function makeRoomCode(): string {
   let out = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
     out += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
   }
   return out;
+}
+
+/** 입력·저장된 코드를 숫자 4자리로 정리한다(공백·하이픈 등 무시). */
+export function normalizeRoomCode(raw: string): string {
+  return String(raw ?? '').replace(/\D/g, '').slice(0, ROOM_CODE_LENGTH);
 }
 
 export function makeInitialState(board: CellState[][]): OnlineState {
@@ -142,10 +147,12 @@ function roomErrorMessage(error: any, fallback: string): string {
 /* ---------------------------------------------------------------- 조회 */
 
 export async function fetchRoom(code: string): Promise<InfectionRoom | null> {
+  const cleanCode = normalizeRoomCode(code);
+  if (cleanCode.length !== ROOM_CODE_LENGTH) return null;
   const { data, error } = await supabase
     .from('infection_rooms')
     .select('*')
-    .eq('code', code.toUpperCase())
+    .eq('code', cleanCode)
     .maybeSingle();
   if (error) throw error;
   return data ? normalizeRoom(data) : null;
@@ -157,8 +164,14 @@ export async function createRoom(me: { id: string; name: string }): Promise<Infe
   const players: RoomPlayer[] = [{ id: me.id, name: me.name, seat: 1, joinedAt: Date.now() }];
   let lastError: any = null;
 
-  for (let attempt = 0; attempt < 6; attempt++) {
+  // 4자리 코드는 경우의 수가 10,000개뿐이라, 쓰인 적 없는 번호를 먼저 골라 쓰고
+  // 이미 방이 있는 번호(진행 중이거나 지난 방)는 건너뛴다.
+  // (지난 방 코드를 다시 쓰면 pvp_matches 의 방 코드 1회 기록과 부딪힌다)
+  for (let attempt = 0; attempt < 20; attempt++) {
     const code = makeRoomCode();
+    const existing = await fetchRoom(code).catch(() => null);
+    if (existing) continue;
+
     const now = new Date().toISOString();
     const { data, error } = await supabase
       .from('infection_rooms')
@@ -170,23 +183,8 @@ export async function createRoom(me: { id: string; name: string }): Promise<Infe
       return normalizeRoom(data);
     }
     lastError = error || lastError;
-
-    // 코드가 겹쳤다면: 오래된(2시간 넘은 대기방이거나 끝난) 방은 덮어써서 재사용한다.
-    const existing = await fetchRoom(code).catch(() => null);
-    if (existing) {
-      const age = Date.now() - new Date(existing.updated_at).getTime();
-      const busy = existing.status === 'waiting' && age < STALE_WAITING_MS;
-      if (!busy) {
-        const { data: reused, error: reuseError } = await supabase
-          .from('infection_rooms')
-          .update({ status: 'waiting', host_id: me.id, players, state: null, updated_at: now })
-          .eq('code', code)
-          .select('*')
-          .maybeSingle();
-        if (!reuseError && reused) return normalizeRoom(reused);
-        lastError = reuseError || lastError;
-      }
-    }
+    // 같은 번호가 방금 다른 기기에서 만들어졌다면 다음 번호로 다시 시도한다.
+    if (error && !/duplicate|23505/i.test(String(error.message))) break;
   }
 
   throw new Error(roomErrorMessage(lastError, '방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.'));
@@ -195,7 +193,8 @@ export async function createRoom(me: { id: string; name: string }): Promise<Infe
 /* ---------------------------------------------------------------- 방 들어가기 */
 
 export async function joinRoom(code: string, me: { id: string; name: string }): Promise<InfectionRoom> {
-  const cleanCode = code.trim().toUpperCase();
+  const cleanCode = normalizeRoomCode(code);
+  if (cleanCode.length !== ROOM_CODE_LENGTH) throw new Error('방 코드는 숫자 4자리예요.');
   const room = await fetchRoom(cleanCode);
   if (!room) throw new Error('없는 방 코드예요. 코드를 다시 확인해 주세요.');
   if (room.players.some((p) => p.id === me.id)) return room;
